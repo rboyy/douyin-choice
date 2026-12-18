@@ -105,7 +105,6 @@ function ensureHome() {
   home = document.createElement('main')
   home.className = 'dyc-home'
   home.innerHTML = `<div class="dyc-home-inner">
-    <div class="dyc-home-kicker">择映 · DOUYIN CHOICE</div>
     <button class="dyc-theme-toggle" type="button" data-dyc-theme-toggle aria-label="切换深浅色"></button>
     <h1>想看什么，自己决定。</h1>
     <p>推荐流已收起。保留抖音原版搜索和播放器，只把无尽推荐和打扰你的模块拿掉。</p>
