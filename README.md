@@ -14,9 +14,9 @@
 
 ## 安装
 
-项目处于早期开发阶段，请以 GitHub Releases 的安装包或自行构建的 `dist/` 为准。
+项目处于早期开发阶段，可按下面步骤自行构建安装。
 
-1. 解压 `douyin-choice-*.zip` 到任意文件夹（或在本项目运行 `npm install && npm run build`，使用生成的 `dist/`）。
+1. 在本项目运行 `npm install && npm run build`，使用生成的 `dist/`（同时会在 `release/` 生成可解压的 `douyin-choice-*.zip`）。
 2. Chrome 打开 `chrome://extensions`，开启右上角「开发者模式」。
 3. 点击「加载已解压的扩展程序」，选择解压后的文件夹 / `dist`。
 4. 打开 `https://www.douyin.com/`，按需登录；首页会变成择映界面。
