@@ -59,9 +59,11 @@ const HOMEPAGE = pageShell({
 function searchPage(query) {
   return pageShell({
     title: `${query} - 抖音搜索`,
-    body: `<div id="douyin-right-container"><header id="orig-header"><input id="native-search" placeholder="搜索"><button id="search-submit">搜索</button></header><main id="results"></main>
+    body: `<div id="douyin-right-container"><header id="orig-header"><input id="native-search" placeholder="搜索"><button id="search-submit">搜索</button><nav><a id="recommend-entry" href="/">推荐</a><button id="download-entry">下载客户端</button></nav></header><main id="results"></main>
     <aside id="recommend-side"><h3>相关推荐</h3><a href="/video/998">推荐 998</a></aside>
-    <a id="recommend-entry" href="/">推荐</a><button id="download-entry">下载客户端</button></div>`,
+    <div id="modal-swiper"><div class="dySwiperSlide" data-e2e="feed-item"><h3>推荐</h3><a class="modal-rec-link" href="/video/999">推荐</a></div></div>
+    <div data-e2e="recommend-guide-mask" id="douyin-web-recommend-guide-mask">滚动鼠标查看更多推荐视频</div>
+    </div>`,
     script: `
       setTimeout(() => {
         document.getElementById('results').innerHTML = [
@@ -215,6 +217,10 @@ try {
     assert.equal(await contentPage.locator('#download-entry').evaluate((el) => getComputedStyle(el).display), 'none')
     assert.equal(await contentPage.locator('.search-card:visible').count(), 3)
     assert.equal(await contentPage.locator('#native-search').isVisible(), true)
+    // Video modal slides must never be hidden by recommendation text matching.
+    assert.equal(await contentPage.locator('.modal-rec-link').evaluate((el) => getComputedStyle(el).display !== 'none'), true)
+    assert.equal(await contentPage.locator('.dySwiperSlide').evaluate((el) => getComputedStyle(el).display !== 'none'), true)
+    assert.equal(await contentPage.locator('#douyin-web-recommend-guide-mask').evaluate((el) => getComputedStyle(el).display), 'none')
   })
 
   await step('keyword filters hide only matching native cards', async () => {

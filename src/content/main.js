@@ -224,18 +224,23 @@ function restoreAll() {
   document.querySelectorAll('[data-dyc-placeholder="true"]').forEach((element) => element.remove())
 }
 
+const PLAYER_SCOPE = '.dySwiperSlide,.basePlayerContainer,[class*="swiper"]'
+const insidePlayer = (element) => Boolean(element.closest(PLAYER_SCOPE))
+const insideModalFlow = (element) => Boolean(element.closest(`${PLAYER_SCOPE},[role="dialog"]`))
+
 function hideRecommendationSections() {
   for (const selector of HIDE_SELECTORS) {
     document.querySelectorAll(selector).forEach((element) => {
-      if (!containsVideo(element)) hideElement(element)
+      if (!containsVideo(element) && !insidePlayer(element)) hideElement(element)
     })
   }
   const headings = document.querySelectorAll('h1,h2,h3,h4,h5,h6,strong,[role="heading"]')
   for (const heading of headings) {
     if (isDescendantOfHidden(heading) || !isVisible(heading) || containsVideo(heading)) continue
+    if (insideModalFlow(heading)) continue
     if (!isRecommendationText(textOf(heading)) || textOf(heading).length > 80) continue
     const section = heading.closest('section,aside,[role="complementary"],div')
-    if (section && !containsVideo(section)) {
+    if (section && !containsVideo(section) && !insideModalFlow(section)) {
       hideElement(section)
       if (!section.parentElement?.querySelector('[data-dyc-placeholder="true"]')) {
         section.parentElement?.append(placeholder())
@@ -245,7 +250,12 @@ function hideRecommendationSections() {
 }
 
 function hideRecommendationEntries() {
-  document.querySelectorAll('a,button,[role="button"]').forEach((element) => {
+  // Only touch navigation entries. Text matching across arbitrary controls is
+  // too risky: the video modal reuses heading words ("推荐") for internal
+  // slides, and hiding those breaks the native swiper layout (black screen).
+  const nav = document.querySelector('header,nav,[role="navigation"]')
+  if (!nav) return
+  nav.querySelectorAll('a,button,[role="button"]').forEach((element) => {
     if (isDescendantOfHidden(element) || containsVideo(element) || !isVisible(element)) return
     const text = textOf(element)
     if (isBlockedEntry(text) || (isRecommendationText(text) && text.length <= 40)) hideElement(element)

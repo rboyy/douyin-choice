@@ -14,6 +14,12 @@ html[data-dyc="home"] body {
   background: #f7f7f8;
 }
 
+/* body only covers its own box; paint the root canvas too so the lower part
+   of a tall home page does not keep Douyin's dark background. */
+html[data-dyc="home"] {
+  background: #f7f7f8 !important;
+}
+
 .dyc-home {
   min-height: 100vh;
   padding: 56px 24px;
@@ -252,7 +258,7 @@ html[data-dyc="home"] #douyin-choice-pill {
 }
 
 @media (prefers-color-scheme: dark) {
-  html[data-dyc="home"] body { background: #15161a; }
+  html[data-dyc="home"], html[data-dyc="home"] body { background: #15161a !important; }
   .dyc-home { color: #f1f2f4; }
   .dyc-home p, .dyc-home-kicker, .dyc-home-links a, .dyc-home-links button, .dyc-shelf-body, .dyc-shelf-more, .dyc-video-author { color: #a2a6af; }
   .dyc-shelf-more:hover { color: white; }

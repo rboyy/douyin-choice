@@ -29,6 +29,8 @@ export const HIDE_SELECTORS = [
   '.auto-next',
   '.next-video',
   '.video-recommend',
+  '#douyin-web-recommend-guide-mask',
+  '[data-e2e="recommend-guide-mask"]',
 ]
 
 export const PLACEHOLDER_SELECTOR = '[data-dyc-placeholder="true"]'
