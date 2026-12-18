@@ -32,7 +32,7 @@ function render() {
       <button class="btn primary" type="button" data-act="open">${icon('play')}打开择映</button>
       <button class="btn icon" type="button" data-act="settings" aria-label="设置" title="设置">${icon('sliders')}</button>
     </section>
-    <footer class="foot">${icon('shield')}数据只保存在本机 · 无遥测</footer>
+    <footer class="foot">${icon('shield')}数据只保存在本机 · 无遥测 <button class="foot-link" type="button" data-act="diagnostics">诊断</button></footer>
   </main>`
 }
 
@@ -49,6 +49,14 @@ function openSettings() {
   } else {
     window.open(globalThis.chrome.runtime.getURL('src/choice/index.html#settings'), '_blank')
   }
+}
+
+function openDiagnostics() {
+  const url = globalThis.chrome?.runtime?.getURL
+    ? globalThis.chrome.runtime.getURL('src/choice/index.html#diagnostics')
+    : '../choice/index.html#diagnostics'
+  if (globalThis.chrome?.tabs?.create) chrome.tabs.create({ url }).then(() => window.close())
+  else window.open(url, '_blank')
 }
 
 app.addEventListener('click', (event) => {
@@ -68,6 +76,7 @@ app.addEventListener('click', (event) => {
   const act = event.target.closest('[data-act]')?.dataset.act
   if (act === 'open') openDouyin()
   else if (act === 'settings') openSettings()
+  else if (act === 'diagnostics') openDiagnostics()
 })
 
 onStoreChange(() => {

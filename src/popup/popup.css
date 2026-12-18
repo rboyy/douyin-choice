@@ -152,3 +152,4 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   padding-top: 2px;
 }
 .foot .icon { width: 13px; height: 13px; }
+.foot-link { color: var(--accent-ink, #f0774e); font-size: 11.5px; text-decoration: underline; margin-left: 4px; }
