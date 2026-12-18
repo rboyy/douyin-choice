@@ -23,6 +23,7 @@ run(bin('esbuild'), [
   '--target=chrome110',
   '--loader:.css=text',
   '--minify',
+  '--sourcemap',
   '--legal-comments=none',
   '--outfile=dist/assets/content.js',
 ])
