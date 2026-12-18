@@ -14,19 +14,19 @@ function render() {
     <section class="card power">
       <div class="power-text">
         <div class="power-title"><span class="dot${enabled ? '' : ' off'}"></span>${enabled ? '正在挡住推荐流' : '已暂停，显示原版页面'}</div>
-        <div class="power-sub">${enabled ? '在抖音网页上用择映首页替代推荐信息流。' : '打开开关后，刷新抖音页面即可恢复择映。'}</div>
+        <div class="power-sub">${enabled ? '精简抖音原版页面，隐藏推荐和无关模块。' : '打开开关后，刷新抖音页面即可恢复精简。'}</div>
       </div>
       <button class="switch" type="button" role="switch" aria-checked="${enabled}" aria-label="启用择映"></button>
     </section>
     <section class="stats">
-      <button class="stat" type="button" data-go="watchlater" title="在择映中查看稍后看">
-        ${icon('bookmark')}
-        <span><span class="stat-num">${store.watchLater.length}</span><span class="stat-label" style="display:block">稍后看</span></span>
-      </button>
-      <button class="stat" type="button" data-go="history" title="在择映中查看历史">
-        ${icon('clock')}
-        <span><span class="stat-num">${store.history.length}</span><span class="stat-label" style="display:block">观看历史</span></span>
-      </button>
+      <div class="stat">
+        ${icon('shield')}
+        <span><span class="stat-num">原版</span><span class="stat-label" style="display:block">保留抖音搜索与播放</span></span>
+      </div>
+      <div class="stat">
+        ${icon('leaf')}
+        <span><span class="stat-num">${store.filters.length}</span><span class="stat-label" style="display:block">屏蔽词</span></span>
+      </div>
     </section>
     <section class="actions">
       <button class="btn primary" type="button" data-act="open">${icon('play')}打开择映</button>
@@ -51,14 +51,6 @@ function openSettings() {
   }
 }
 
-function openDiagnostics() {
-  const url = globalThis.chrome?.runtime?.getURL
-    ? globalThis.chrome.runtime.getURL('src/choice/index.html#diagnostics')
-    : '../choice/index.html#diagnostics'
-  if (globalThis.chrome?.tabs?.create) chrome.tabs.create({ url }).then(() => window.close())
-  else window.open(url, '_blank')
-}
-
 app.addEventListener('click', (event) => {
   const toggle = event.target.closest('.switch')
   if (toggle) {
@@ -68,15 +60,9 @@ app.addEventListener('click', (event) => {
     render()
     return
   }
-  const go = event.target.closest('[data-go]')
-  if (go) {
-    openDouyin(go.dataset.go)
-    return
-  }
   const act = event.target.closest('[data-act]')?.dataset.act
   if (act === 'open') openDouyin()
   else if (act === 'settings') openSettings()
-  else if (act === 'diagnostics') openDiagnostics()
 })
 
 onStoreChange(() => {

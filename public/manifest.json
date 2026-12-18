@@ -3,7 +3,7 @@
   "name": "择映 · Douyin Choice",
   "short_name": "择映",
   "version": "0.1.0",
-  "description": "少一点算法，多一点选择。隐藏无尽推荐，主动选片，沉浸观看。",
+  "description": "少一点算法，多一点选择。在原版抖音页面上隐藏无尽推荐和无关模块，保留搜索与播放。",
   "default_locale": "zh_CN",
   "permissions": ["storage"],
   "host_permissions": ["https://www.douyin.com/*"],

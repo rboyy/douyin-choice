@@ -10,7 +10,6 @@ import { brand, escapeHtml, icon, toast } from '../shared/ui.js'
 const REPO = 'https://github.com/rboyy/douyin-choice'
 const app = document.getElementById('app')
 let store = null
-let diagnostics = []
 let confirmKey = ''
 let confirmTimer = null
 
@@ -37,14 +36,8 @@ function chipHtml(word) {
 function render() {
   if (!store) return
   applyTheme()
-  const { settings, watchLater, history, filters } = store
-  const hash = location.hash.replace('#', '')
-  document.body.dataset.hash = hash
+  const { settings, history, filters } = store
   const focusedFilter = document.activeElement?.id === 'filter-input' ? document.getElementById('filter-input')?.value || '' : ''
-  if (hash === 'diagnostics') {
-    renderDiagnostics()
-    return
-  }
   app.innerHTML = `<div class="page">
     <header class="top">
       <span class="brand">${brand()}</span>
@@ -54,7 +47,7 @@ function render() {
     <section class="hero">
       <span class="eyebrow">${icon('leaf')}少一点算法，多一点选择</span>
       <h1>把选择留给自己。</h1>
-      <p>择映帮你挡住抖音的无尽推荐，只留下你主动搜索、主动点开的视频。点开全屏播放，再点一下关闭，看完就结束。</p>
+      <p>择映保留抖音原版搜索、卡片和播放器，只隐藏无尽推荐、相关推荐和无关浮层。想搜就搜，想停就停。</p>
       <div class="hero-actions">
         <button class="btn primary" type="button" data-act="open-douyin">${icon('play')}打开抖音 · 开始选择</button>
         <a class="btn" href="${REPO}" target="_blank" rel="noopener">${icon('external')}GitHub 仓库</a>
@@ -67,14 +60,14 @@ function render() {
         <div class="row">
           <div class="row-text">
             <div class="row-title">启用择映</div>
-            <div class="row-sub">打开抖音网页时，用择映的选择页替代推荐信息流。关闭后恢复原版页面。</div>
+            <div class="row-sub">在抖音原版页面上隐藏推荐和无关模块，保留原生搜索与播放。关闭后恢复完整原版页面。</div>
           </div>
           ${switchHtml('enabled', settings.enabled, '启用择映')}
         </div>
         <div class="row">
           <div class="row-text">
             <div class="row-title">外观</div>
-            <div class="row-sub">决定择映首页和播放层的明暗风格。</div>
+            <div class="row-sub">设置页的明暗风格；抖音原生页面保持原样。</div>
           </div>
           <div class="segmented" role="group" aria-label="外观">
             ${THEMES.map(([value, label]) => `<button type="button" data-theme="${value}" aria-pressed="${settings.theme === value}">${label}</button>`).join('')}
@@ -82,15 +75,8 @@ function render() {
         </div>
         <div class="row">
           <div class="row-text">
-            <div class="row-title">流畅动画</div>
-            <div class="row-sub">卡片展开成全屏、关闭时收回的过渡动画。关闭后立即切换，节省性能。</div>
-          </div>
-          ${switchHtml('motion', settings.motion, '流畅动画')}
-        </div>
-        <div class="row">
-          <div class="row-text">
             <div class="row-title">记录观看历史</div>
-            <div class="row-sub">在播放页停留片刻后记入历史。历史只保存在本机，可随时关闭或清空。</div>
+            <div class="row-sub">在抖音视频页停留片刻后记入历史。历史只保存在本机，可随时关闭或清空。</div>
           </div>
           ${switchHtml('historyEnabled', settings.historyEnabled, '记录观看历史')}
         </div>
@@ -98,7 +84,7 @@ function render() {
     </section>
 
     <section class="section">
-      <div class="section-title"><h2>内容过滤</h2><span>标题或作者包含这些词的视频不会出现在搜索结果里</span></div>
+      <div class="section-title"><h2>内容过滤</h2><span>命中标题或作者的原生搜索卡片会被隐藏</span></div>
       <div class="card">
         <div class="filters">
           <form class="filter-form" data-filter-form>
@@ -115,15 +101,6 @@ function render() {
       <div class="card">
         <div class="data-row">
           <div>
-            <div class="data-num">${watchLater.length}</div>
-            <div class="data-label">稍后看</div>
-          </div>
-          <div class="data-actions">
-            ${watchLater.length ? `<button class="btn small danger" type="button" data-clear="watchLater">${confirmKey === 'watchLater' ? '再点一次清空' : '清空稍后看'}</button>` : ''}
-          </div>
-        </div>
-        <div class="data-row">
-          <div>
             <div class="data-num">${history.length}</div>
             <div class="data-label">观看历史</div>
           </div>
@@ -137,7 +114,7 @@ function render() {
     <section class="section">
       <div class="section-title"><h2>关于</h2></div>
       <div class="card about">
-        <p><strong>择映不是抖音官方产品</strong>，与抖音、字节跳动没有任何关联。它是一个浏览器扩展：在抖音网页已经展示给你的画面上做整理，不使用抖音接口、不抓取数据、不绕过登录或风控。</p>
+        <p><strong>择映不是抖音官方产品</strong>，与抖音、字节跳动没有任何关联。它是一个浏览器扩展：在抖音原版网页上隐藏推荐和无关模块，不使用抖音接口、不抓取数据、不绕过登录或风控。</p>
         <p>择映不下载、不缓存、不托管、不去水印任何视频；播放复用抖音官方视频页面。扩展不读取 Cookie 或登录凭据，没有遥测，也不加载远端代码。所有数据仅保存在浏览器本机存储中。</p>
         <p>代码以 MIT 协议开源，欢迎审查、反馈与改进。</p>
         <div class="about-links">
@@ -167,94 +144,6 @@ function updateStore(partial) {
   store = { ...store, ...partial }
   render()
 }
-
-function diagnosticsText() {
-  return JSON.stringify(diagnostics, null, 2)
-}
-
-function renderDiagnostics() {
-  applyTheme()
-  document.body.dataset.hash = 'diagnostics'
-  app.innerHTML = `<div class="page">
-    <header class="top">
-      <a class="brand" href="./index.html">${brand()}</a>
-      <span class="top-version">v0.1.0</span>
-    </header>
-    <section class="section" id="diagnostics">
-      <div class="section-title"><h2>页面诊断</h2><span>只在搜索提取失败时记录，保存在本机</span></div>
-      <div class="card">
-        <p class="hint">下面是抖音搜索页暴露给扩展的 DOM 摘要（链接、class、图片、文字片段），不含 Cookie 或登录凭据。用于定位为什么择映没有显示视频。</p>
-        <div class="diag-actions">
-          <button class="btn primary" type="button" data-diag="copy">复制诊断</button>
-          <button class="btn" type="button" data-diag="download">下载 JSON</button>
-          <button class="btn small danger" type="button" data-diag="clear">清空</button>
-          <a class="btn small" href="./index.html#settings">返回设置</a>
-        </div>
-        <pre class="diag-pre">${escapeHtml(diagnosticsText())}</pre>
-      </div>
-    </section>
-  </div>`
-}
-
-async function loadDiagnostics() {
-  if (!globalThis.chrome?.storage?.local) {
-    diagnostics = []
-    return
-  }
-  try {
-    const raw = await chrome.storage.local.get('dycDiagnostics')
-    diagnostics = Array.isArray(raw.dycDiagnostics) ? raw.dycDiagnostics : []
-  } catch {
-    diagnostics = []
-  }
-}
-
-function copyDiagnostics() {
-  const text = diagnosticsText()
-  if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(text).then(
-      () => toast('已复制诊断，可直接粘贴给助手', app),
-      () => fallbackCopy(text),
-    )
-    return
-  }
-  fallbackCopy(text)
-}
-
-function fallbackCopy(text) {
-  const pre = app.querySelector('.diag-pre')
-  if (!pre) return
-  const range = document.createRange()
-  range.selectNodeContents(pre)
-  const sel = window.getSelection()
-  sel.removeAllRanges()
-  sel.addRange(range)
-  toast('已选中诊断内容，按 Cmd+C 复制', app)
-}
-
-function downloadDiagnostics() {
-  const blob = new Blob([diagnosticsText()], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `douyin-choice-diagnostics-${new Date().toISOString().slice(0, 10)}.json`
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
-function clearDiagnostics() {
-  diagnostics = []
-  if (globalThis.chrome?.storage?.local) void chrome.storage.local.remove('dycDiagnostics')
-  renderDiagnostics()
-}
-
-app.addEventListener('click', (event) => {
-  const diag = event.target.closest('[data-diag]')?.dataset.diag
-  if (!diag) return
-  if (diag === 'copy') copyDiagnostics()
-  else if (diag === 'download') downloadDiagnostics()
-  else if (diag === 'clear') clearDiagnostics()
-})
 
 function setSettings(patch) {
   const settings = normalizeSettings({ ...store.settings, ...patch })
@@ -309,7 +198,7 @@ app.addEventListener('click', (event) => {
   const clearBtn = event.target.closest('[data-clear]')
   if (clearBtn) {
     const key = clearBtn.dataset.clear
-    const labels = { watchLater: '稍后看', history: '观看历史' }
+    const labels = { history: '观看历史' }
     if (!armConfirm(key)) return
     updateStore({ [key]: [] })
     void saveState({ [key]: [] })
@@ -348,8 +237,7 @@ onStoreChange(() => {
   })
 })
 
-loadState().then(async (next) => {
+loadState().then((next) => {
   store = next
-  if (location.hash.replace('#', '') === 'diagnostics') await loadDiagnostics()
   render()
 })

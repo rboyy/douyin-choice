@@ -1,5 +1,5 @@
-// End-to-end smoke tests for the built content script, popup and options page.
-// Requires a local Google Chrome (uses Playwright's channel: 'chrome'); no browser download needed.
+// End-to-end smoke tests for the native-page simplifier, popup and options page.
+// Requires a local Google Chrome (Playwright channel: 'chrome'); no browser download needed.
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import fs from 'node:fs'
@@ -59,7 +59,9 @@ const HOMEPAGE = pageShell({
 function searchPage(query) {
   return pageShell({
     title: `${query} - 抖音搜索`,
-    body: `<header id="orig-header">搜索栏</header><main id="results"></main><button id="load-more">加载更多</button>`,
+    body: `<header id="orig-header"><input id="native-search" placeholder="搜索"><button id="search-submit">搜索</button></header><main id="results"></main>
+    <aside id="recommend-side"><h3>相关推荐</h3><a href="/video/998">推荐 998</a></aside>
+    <a id="recommend-entry" href="/">推荐</a><button id="download-entry">下载客户端</button>`,
     script: `
       setTimeout(() => {
         document.getElementById('results').innerHTML = [
@@ -72,21 +74,21 @@ function searchPage(query) {
 }
 
 function videoPage(id, title) {
-  const pageEndedFlag = `window.__pageEnded = (window.__pageEnded || 0) + 1;`
   return pageShell({
     title: `抖音 - ${title}`,
     head: `<meta property="og:title" content="${title}"><meta property="og:image" content="https://www.douyin.com/media/cover.svg">`,
     body: `<header id="orig-header">原版顶栏</header>
     <main>
+      <h1>${title}</h1>
       <div class="player-shell">
-        <div class="video-wrap"><video id="main-video" src="https://www.douyin.com/media/sample.webm" poster="https://www.douyin.com/media/cover.svg" playsinline></video></div>
+        <div class="video-wrap"><video id="main-video" src="https://www.douyin.com/media/sample.webm" poster="https://www.douyin.com/media/cover.svg" playsinline controls></video></div>
         <div class="controls"><button id="like">赞</button></div>
       </div>
-      <section class="rec-list"><a href="/video/999"><img alt="推荐视频" src="https://www.douyin.com/media/cover.svg"></a></section>
+      <section class="rec-list"><h3>相关推荐</h3><a href="/video/999"><img alt="推荐视频" src="https://www.douyin.com/media/cover.svg"></a></section>
     </main>
-    <aside id="recs"><a href="/video/998">推荐 998</a></aside>`,
+    <aside id="recs"><h3>猜你喜欢</h3><a href="/video/998">推荐 998</a></aside>`,
     script: `
-      document.addEventListener('ended', () => { ${pageEndedFlag} });
+      document.addEventListener('ended', () => { window.__pageEnded = (window.__pageEnded || 0) + 1; });
       window.__autoplayNext = 0;
       document.getElementById('main-video').addEventListener('ended', () => { window.__videoEnded = true; });`,
   })
@@ -112,9 +114,6 @@ async function step(name, fn) {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Static server for popup / options pages
-// ---------------------------------------------------------------------------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' }
 const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent((req.url || '/').split('?')[0])
@@ -137,10 +136,7 @@ const browser = await chromium.launch({
 })
 
 try {
-  // -------------------------------------------------------------------------
-  // 1. Content script: home overlay, navigation, bypass
-  // -------------------------------------------------------------------------
-  console.log('\ncontent · home / routing')
+  console.log('\ncontent · native page simplification')
   const contentCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
   const contentPage = await contentCtx.newPage()
   contentPage.setDefaultTimeout(8000)
@@ -150,28 +146,15 @@ try {
   await contentPage.route('https://www.douyin.com/**', async (route) => {
     const url = new URL(route.request().url())
     const pathname = url.pathname
-    if (pathname === '/__content.js') {
-      return route.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(CONTENT_JS, 'utf8') })
-    }
-    if (pathname === '/media/sample.webm') {
-      return route.fulfill({ status: 200, contentType: 'video/webm', body: fs.readFileSync(SAMPLE_VIDEO) })
-    }
-    if (pathname === '/media/cover.svg') {
-      return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: COVER_SVG })
-    }
-    if (pathname === '/' || pathname === '/jingxuan' || pathname === '/index') {
-      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: HOMEPAGE })
-    }
-    if (pathname.startsWith('/search/')) {
-      const query = decodeURIComponent(pathname.slice('/search/'.length))
-      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: searchPage(query) })
-    }
+    if (pathname === '/__content.js') return route.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(CONTENT_JS, 'utf8') })
+    if (pathname === '/media/sample.webm') return route.fulfill({ status: 200, contentType: 'video/webm', body: fs.readFileSync(SAMPLE_VIDEO) })
+    if (pathname === '/media/cover.svg') return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: COVER_SVG })
+    if (pathname === '/' || pathname === '/jingxuan' || pathname === '/index') return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: HOMEPAGE })
+    if (pathname.startsWith('/search/')) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: searchPage(decodeURIComponent(pathname.slice('/search/'.length))) })
     const videoMatch = pathname.match(/^\/video\/(\d+)$/)
     if (videoMatch) {
       const id = videoMatch[1]
-      if (id === '404') {
-        return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: NO_VIDEO_PAGE })
-      }
+      if (id === '404') return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: NO_VIDEO_PAGE })
       const titles = { 101: '雪山日出记录', 201: '雪山下的清晨', 202: '直播切片：夜市' }
       return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: videoPage(id, titles[id] || `视频 ${id}`) })
     }
@@ -179,17 +162,16 @@ try {
   })
 
   await contentPage.goto('https://www.douyin.com/')
-  await step('home overlay replaces the feed', async () => {
-    await contentPage.locator('.dyc[data-view="home"]').waitFor({ timeout: 6000 })
-    assert.equal(await contentPage.locator('html').evaluate((el) => el.classList.contains('dyc-overlay')), true)
-    const hidden = await contentPage.locator('#orig-header').evaluate((el) => getComputedStyle(el).visibility)
-    assert.equal(hidden, 'hidden')
-    const text = await contentPage.locator('.dyc .hero h1').textContent()
-    assert.ok(text && text.length > 0, 'hero heading rendered')
-    assert.equal(await contentPage.locator('.dyc .dock-btn').count(), 3)
+  await step('home keeps only a quiet native-search entry, not a rebuilt feed', async () => {
+    await contentPage.locator('.dyc-home').waitFor({ timeout: 6000 })
+    assert.equal(await contentPage.locator('html').getAttribute('data-dyc'), 'home')
+    assert.equal(await contentPage.locator('#feed').evaluate((el) => getComputedStyle(el).display), 'none')
+    assert.equal(await contentPage.locator('#orig-header').evaluate((el) => getComputedStyle(el).display), 'none')
+    assert.equal(await contentPage.locator('.dyc-home input[name="q"]').count(), 1)
+    assert.equal(await contentPage.locator('.dyc .card').count(), 0)
   })
 
-  await step('home overlay mutes and pauses underlying autoplay media', async () => {
+  await step('home silences autoplay media', async () => {
     await contentPage.evaluate(() => {
       const video = document.createElement('video')
       video.id = 'background-video'
@@ -199,200 +181,106 @@ try {
       return video.play().catch(() => {})
     })
     await waitFor(() => contentPage.locator('#background-video').evaluate((el) => el.paused && el.muted), 'background media silenced')
-    await contentPage.locator('#background-video').evaluate((el) => {
-      el.muted = false
-      return el.play().catch(() => {})
-    })
-    await waitFor(() => contentPage.locator('#background-video').evaluate((el) => el.paused && el.muted), 'restarted media silenced')
   })
 
-  await step('theme button cycles auto → light → dark and persists', async () => {
-    await contentPage.locator('.dyc [data-action="theme"]').click()
-    assert.equal(await contentPage.locator('.dyc').getAttribute('data-theme'), 'light')
-    await contentPage.locator('.dyc [data-action="theme"]').click()
-    assert.equal(await contentPage.locator('.dyc').getAttribute('data-theme'), 'dark')
-    const stored = await contentPage.evaluate(() => chrome.storage.local.get('settings'))
-    assert.equal(stored.settings.theme, 'dark')
-    await contentPage.locator('.dyc [data-action="theme"]').click()
-    assert.equal(await contentPage.locator('.dyc').getAttribute('data-theme'), 'auto')
+  await step('home search navigates to the real Douyin search URL', async () => {
+    await contentPage.locator('.dyc-home input[name="q"]').fill('风景')
+    await contentPage.locator('.dyc-home input[name="q"]').press('Enter')
+    await contentPage.waitForURL(/\/search\/%E9%A3%8E%E6%99%AF\?type=video/, { timeout: 6000 })
+    await waitFor(async () => (await contentPage.locator('.search-card').count()) === 3, 'native search cards')
+    assert.equal(await contentPage.locator('#native-search').isVisible(), true)
+    assert.equal(await contentPage.locator('.dyc-home').count(), 0)
   })
 
-  await step('original page link goes to ?dyc=off and shows bypass pill', async () => {
-    await contentPage.locator('.dyc [data-action="original"]').click()
-    await contentPage.waitForURL(/dyc=off/, { timeout: 6000 })
-    await contentPage.locator('.dyc[data-view="bypass"] .bypass-pill').waitFor({ timeout: 6000 })
-    const hidden = await contentPage.locator('#orig-header').evaluate((el) => getComputedStyle(el).visibility)
-    assert.notEqual(hidden, 'hidden')
-    const box = await contentPage.locator('.dyc .bypass-pill').boundingBox()
-    assert.ok(box && box.x > 900 && box.y > 600, `bypass pill at bottom-right, got ${JSON.stringify(box)}`)
+  await step('recommendation modules and entries are hidden, native cards stay', async () => {
+    assert.equal(await contentPage.locator('#recommend-side').evaluate((el) => getComputedStyle(el).display), 'none')
+    assert.equal(await contentPage.locator('#recommend-entry').evaluate((el) => getComputedStyle(el).display), 'none')
+    assert.equal(await contentPage.locator('#download-entry').evaluate((el) => getComputedStyle(el).display), 'none')
+    assert.equal(await contentPage.locator('.search-card:visible').count(), 3)
+    assert.equal(await contentPage.locator('#native-search').isVisible(), true)
   })
 
-  await step('bypass pill restores Choice', async () => {
-    await contentPage.locator('.dyc .bypass-pill').click()
-    await contentPage.waitForURL((url) => !url.searchParams.has('dyc'), { timeout: 6000 })
-    await contentPage.locator('.dyc[data-view="home"]').waitFor({ timeout: 6000 })
-  })
-
-  await step('search form navigates and renders extracted cards', async () => {
-    await contentPage.locator('.dyc .hero-search input[name="q"]').fill('风景')
-    await contentPage.locator('.dyc .hero-search input[name="q"]').press('Enter')
-    await contentPage.waitForURL(/\/search\/%E9%A3%8E%E6%99%AF/, { timeout: 6000 })
-    await contentPage.locator('.dyc[data-view="search"]').waitFor({ timeout: 6000 })
-    await waitFor(async () => (await contentPage.locator('.dyc .card').count()) === 3, '3 search cards')
-    const titles = await contentPage.locator('.dyc .card .title').allTextContents()
-    assert.deepEqual(titles, ['雪山下的清晨', '直播切片：夜市', '猫猫日常'])
-    const authors = await contentPage.locator('.dyc .card .author').allTextContents()
-    assert.deepEqual(authors, ['@旅人甲', '@带货王', '@喵星人'])
-    const meta = await contentPage.locator('.dyc [data-region="search-meta"]').textContent()
-    assert.match(meta, /3 个结果/)
-    await waitFor(async () => /3 个结果/.test(await contentPage.locator('.dyc [data-region="search-meta"]').textContent()), 'search settled')
-  })
-
-  await step('filters hide matching cards and count blocked results', async () => {
+  await step('keyword filters hide only matching native cards', async () => {
     await contentPage.evaluate(() => chrome.storage.local.set({ filters: ['直播'] }))
-    await waitFor(async () => (await contentPage.locator('.dyc .card').count()) === 2, 'filtered to 2 cards')
-    const meta = await contentPage.locator('.dyc [data-region="search-meta"]').textContent()
-    assert.match(meta, /2 个结果/)
-    assert.match(meta, /已屏蔽 1 个/)
-    assert.equal(await contentPage.locator('.dyc .card[data-id]').count(), 0)
-  })
-
-  await step('all-filtered search shows shield panel', async () => {
-    await contentPage.evaluate(() => chrome.storage.local.set({ filters: ['直播', '雪', '猫'] }))
-    await waitFor(async () => (await contentPage.locator('.dyc .panel h3').textContent().catch(() => '')).includes('过滤词'), 'all filtered panel')
-    assert.equal(await contentPage.locator('.dyc .card').count(), 0)
+    await waitFor(async () => (await contentPage.locator('.search-card:visible').count()) === 2, 'filtered to 2 native cards')
+    assert.equal(await contentPage.locator('.search-card[data-dyc-hidden="true"]').count(), 1)
     await contentPage.evaluate(() => chrome.storage.local.set({ filters: [] }))
-    await waitFor(async () => (await contentPage.locator('.dyc .card').count()) === 3, 'cards restored after clearing filters')
+    await waitFor(async () => (await contentPage.locator('.search-card:visible').count()) === 3, 'native cards restored')
   })
 
-  await step('save button toggles watch later and updates dock count', async () => {
-    await contentPage.locator('.dyc .save-btn[data-id="203"]').click()
-    await waitFor(async () => {
-      const out = await contentPage.evaluate(() => chrome.storage.local.get('watchLater'))
-      return out.watchLater?.some((v) => v.id === '203')
-    }, 'watchLater saved')
-    assert.equal(await contentPage.locator('.dyc .save-btn[data-id="203"]').getAttribute('aria-pressed'), 'true')
-    assert.equal(await contentPage.locator('.dyc [data-count="watchLater"]').textContent(), '1')
-    await contentPage.locator('.dyc .save-btn[data-id="203"]').click()
-    await waitFor(async () => {
-      const out = await contentPage.evaluate(() => chrome.storage.local.get('watchLater'))
-      return !out.watchLater?.some((v) => v.id === '203')
-    }, 'watchLater removed')
-  })
-
-  // -------------------------------------------------------------------------
-  // 2. Focus player
-  // -------------------------------------------------------------------------
-  console.log('\ncontent · focus player')
-
-  await step('clicking a card opens full-screen player with transition', async () => {
-    await contentPage.locator('.dyc .card-open[data-id="201"]').click()
+  await step('clicking a native card uses the original video page and player', async () => {
+    await contentPage.locator('.search-card a[href="/video/201"]').click()
     await contentPage.waitForURL(/\/video\/201$/, { timeout: 6000 })
-    await contentPage.locator('.dyc[data-view="focus"] .focus-layer.ready').waitFor({ timeout: 6000 })
-    const video = contentPage.locator('.dyc-player-root video')
-    await video.waitFor({ timeout: 3000 })
-    const info = await video.evaluate((el) => {
-      const rect = el.getBoundingClientRect()
-      return { w: rect.width, h: rect.height, muted: el.muted, paused: el.paused, inRoot: Boolean(el.closest('.dyc-player-root')) }
-    })
-    assert.equal(info.inRoot, true)
-    assert.ok(info.w !== 0 && info.h !== 0, 'video has size')
-    assert.equal(Math.round(info.w), 1280)
-    assert.equal(Math.round(info.h), 800)
-    assert.equal(info.muted, false)
-    const headerDisplay = await contentPage.locator('#orig-header').evaluate((el) => getComputedStyle(el).display)
-    assert.equal(headerDisplay, 'none')
+    await contentPage.locator('#main-video').waitFor({ timeout: 3000 })
+    await sleep(300)
+    assert.equal(await contentPage.locator('#main-video').isVisible(), true)
+    assert.equal(await contentPage.locator('.dyc-player-root').count(), 0)
+    assert.equal(await contentPage.locator('.dyc-focus').count(), 0)
     assert.equal(await contentPage.locator('#recs').evaluate((el) => getComputedStyle(el).display), 'none')
-    assert.equal(await contentPage.locator('html').evaluate((el) => el.classList.contains('dyc-focus')), true)
+    assert.equal(await contentPage.locator('.rec-list').evaluate((el) => getComputedStyle(el).display), 'none')
+    assert.equal(await contentPage.locator('#orig-header').isVisible(), true)
   })
 
-  await step('playing records watch history after a short delay', async () => {
+  await step('playing records watch history without taking over playback', async () => {
     await waitFor(async () => {
       const out = await contentPage.evaluate(() => chrome.storage.local.get('history'))
       return out.history?.some((v) => v.id === '201' && v.title === '雪山下的清晨')
     }, 'history recorded')
+    await contentPage.locator('#main-video').evaluate((el) => el.play().catch(() => {}))
+    await sleep(150)
+    assert.equal(await contentPage.locator('#main-video').evaluate((el) => el.paused), false)
   })
 
-  await step('mute and save buttons work in player', async () => {
-    await contentPage.locator('.dyc [data-f="mute"]').click()
-    await waitFor(() => contentPage.locator('.dyc-player-root video').evaluate((el) => el.muted), 'muted true')
-    await contentPage.locator('.dyc [data-f="mute"]').click()
-    await waitFor(() => contentPage.locator('.dyc-player-root video').evaluate((el) => !el.muted), 'muted false')
-    await contentPage.locator('.dyc [data-f="save"]').click()
-    await waitFor(async () => {
-      const out = await contentPage.evaluate(() => chrome.storage.local.get('watchLater'))
-      return out.watchLater?.some((v) => v.id === '201')
-    }, 'saved from player')
-    assert.match(await contentPage.locator('.dyc [data-f="save"]').textContent(), /已保存/)
-  })
-
-  await step('Escape closes player and returns to search choices', async () => {
-    await contentPage.keyboard.press('Escape')
-    await contentPage.waitForURL(/\/search\//, { timeout: 6000 })
-    await contentPage.locator('.dyc[data-view="search"]').waitFor({ timeout: 6000 })
-    await waitFor(async () => (await contentPage.locator('.dyc .card').count()) === 3, 'search cards back')
-    assert.equal(await contentPage.locator('html').evaluate((el) => el.classList.contains('dyc-focus')), false)
-    assert.equal(await contentPage.locator('.dyc-player-root').count(), 0)
-    assert.equal(await contentPage.locator('#orig-header').evaluate((el) => getComputedStyle(el).visibility), 'hidden')
-  })
-
-  await step('clicking video surface closes player', async () => {
-    await contentPage.locator('.dyc .card-open[data-id="201"]').click()
-    await contentPage.waitForURL(/\/video\/201$/, { timeout: 6000 })
-    await contentPage.locator('.dyc[data-view="focus"] .focus-layer.ready').waitFor({ timeout: 6000 })
-    const video = contentPage.locator('.dyc-player-root video')
-    await video.waitFor({ timeout: 3000 })
-    await video.click({ position: { x: 640, y: 400 } })
-    await contentPage.waitForURL(/\/search\//, { timeout: 6000 })
-    await contentPage.locator('.dyc[data-view="search"]').waitFor({ timeout: 6000 })
-  })
-
-  await step('ended event is intercepted and shows the end card without auto-next', async () => {
-    await contentPage.locator('.dyc .card-open[data-id="202"]').click()
-    await contentPage.waitForURL(/\/video\/202$/, { timeout: 6000 })
-    await contentPage.locator('.dyc[data-view="focus"] .focus-layer.ready').waitFor({ timeout: 6000 })
-    await contentPage.locator('.dyc .ended').waitFor({ state: 'visible', timeout: 6000 })
-    assert.match(contentPage.url(), /\/video\/202$/)
+  await step('ended event is stopped so native autoplay-next cannot fire', async () => {
+    await contentPage.locator('#main-video').evaluate((el) => {
+      el.currentTime = Math.max(0, el.duration - 0.08)
+      return el.play().catch(() => {})
+    })
+    await sleep(500)
     const flags = await contentPage.evaluate(() => ({ pageEnded: window.__pageEnded || 0, videoEnded: window.__videoEnded || false }))
     assert.equal(flags.pageEnded, 0, 'page-level ended listener must be blocked')
-    assert.equal(flags.videoEnded || false, false, 'video-level ended listener must be blocked')
-    await contentPage.locator('.dyc .ended [data-f="close"]').click()
-    await contentPage.waitForURL(/\/search\//, { timeout: 6000 })
-    await contentPage.locator('.dyc[data-view="search"]').waitFor({ timeout: 6000 })
+    assert.equal(flags.videoEnded, false, 'video-level ended listener must be blocked')
+    assert.match(contentPage.url(), /\/video\/201$/)
   })
 
-  await step('video page without video aborts back to original page', async () => {
-    await contentPage.goto('https://www.douyin.com/video/404')
-    await contentPage.locator('#orig-header').waitFor({ timeout: 5000 })
-    await waitFor(async () => {
-      const mode = await contentPage.locator('#douyin-choice-host').getAttribute('data-mode')
-      return mode === 'none'
-    }, 'abort after 9s', 12000)
-    const visibility = await contentPage.locator('#orig-header').evaluate((el) => getComputedStyle(el).visibility)
-    assert.notEqual(visibility, 'hidden')
+  await step('bypass restores every original module', async () => {
+    await contentPage.goto('https://www.douyin.com/search/%E9%A3%8E%E6%99%AF?type=video&dyc=off')
+    await contentPage.locator('#recommend-side').waitFor({ timeout: 5000 })
+    await contentPage.locator('#douyin-choice-pill').waitFor({ timeout: 5000 })
+    await waitFor(async () => (await contentPage.locator('.search-card').count()) === 3, 'bypass native cards loaded')
+    assert.equal(await contentPage.locator('#recommend-side').isVisible(), true)
+    assert.equal(await contentPage.locator('#recommend-entry').isVisible(), true)
+    assert.equal(await contentPage.locator('.search-card:visible').count(), 3)
+    await contentPage.locator('#douyin-choice-pill').click()
+    await contentPage.waitForURL((url) => !url.searchParams.has('dyc'), { timeout: 6000 })
+    await waitFor(async () => (await contentPage.locator('#recommend-side').evaluate((el) => getComputedStyle(el).display)) === 'none', 'recommendations hidden again')
   })
 
   await step('disabled setting restores the original page', async () => {
     await contentPage.evaluate(() => chrome.storage.local.set({ settings: { enabled: false, theme: 'auto', motion: true, historyEnabled: true } }))
     await contentPage.goto('https://www.douyin.com/')
     await contentPage.locator('#orig-header').waitFor({ timeout: 5000 })
-    await sleep(500)
-    assert.equal(await contentPage.locator('.dyc[data-view="home"]').count(), 0)
-    const visibility = await contentPage.locator('#orig-header').evaluate((el) => getComputedStyle(el).visibility)
-    assert.notEqual(visibility, 'hidden')
+    assert.equal(await contentPage.locator('#orig-header').isVisible(), true)
+    assert.equal(await contentPage.locator('#feed').isVisible(), true)
+    assert.equal(await contentPage.locator('.dyc-home').count(), 0)
+    await contentPage.evaluate(() => chrome.storage.local.set({ settings: { enabled: true, theme: 'auto', motion: true, historyEnabled: true } }))
+  })
+
+  await step('video page without video leaves the native page intact', async () => {
+    await contentPage.goto('https://www.douyin.com/video/404')
+    await contentPage.locator('#orig-header').waitFor({ timeout: 5000 })
+    assert.equal(await contentPage.locator('#orig-header').isVisible(), true)
+    assert.equal(await contentPage.locator('#empty').isVisible(), true)
+    assert.equal(await contentPage.locator('.dyc-home').count(), 0)
   })
 
   await step('content script never threw uncaught errors', async () => {
-    // The 404 page deliberately triggers an abort path; only assert no unexpected errors.
     const real = pageErrors.filter((message) => !/Failed to load resource|net::ERR/.test(message))
     assert.deepEqual(real, [])
   })
 
   await contentCtx.close()
 
-  // -------------------------------------------------------------------------
-  // 3. Popup & options pages
-  // -------------------------------------------------------------------------
   console.log('\npopup / options')
   const extCtx = await browser.newContext({ viewport: { width: 980, height: 900 } })
   await extCtx.addInitScript({ content: MOCK_CHROME })
@@ -405,6 +293,7 @@ try {
     await extPage.goto(`${baseUrl}/src/popup/index.html`)
     await extPage.locator('.pop').waitFor({ timeout: 6000 })
     assert.match(await extPage.locator('.power-title').textContent(), /正在挡住推荐流/)
+    assert.match(await extPage.locator('.power-sub').textContent(), /原版页面/)
     await extPage.locator('.pop .switch').click()
     await waitFor(async () => /已暂停/.test(await extPage.locator('.power-title').textContent()), 'popup paused text')
     const out = await extPage.evaluate(() => chrome.storage.local.get('settings'))
@@ -422,32 +311,18 @@ try {
   await step('options page toggles settings, manages filters and clears data', async () => {
     await extPage.goto(`${baseUrl}/src/choice/index.html#settings`)
     await extPage.locator('.page').waitFor({ timeout: 6000 })
-    // seed some data so clear buttons appear
-    await extPage.evaluate(() => chrome.storage.local.set({
-      watchLater: [{ url: '/video/1', title: '稍后看的视频', author: '甲' }],
-      history: [{ url: '/video/2', title: '看过的视频' }],
-    }))
+    await extPage.evaluate(() => chrome.storage.local.set({ watchLater: [{ url: '/video/1', title: '稍后看的视频', author: '甲' }], history: [{ url: '/video/2', title: '看过的视频' }] }))
     await waitFor(async () => (await extPage.locator('[data-clear="history"]').count()) === 1, 'clear buttons')
-
-    await extPage.locator('[data-toggle="motion"]').click()
-    await waitFor(async () => {
-      const out = await extPage.evaluate(() => chrome.storage.local.get('settings'))
-      return out.settings.motion === false
-    }, 'motion saved false')
-
+    await extPage.locator('[data-toggle="historyEnabled"]').click()
+    await waitFor(async () => (await extPage.evaluate(() => chrome.storage.local.get('settings'))).settings.historyEnabled === false, 'historyEnabled saved false')
     await extPage.locator('[data-theme="dark"]').click()
     assert.equal(await extPage.locator('html').getAttribute('data-theme'), 'dark')
-
     await extPage.locator('#filter-input').fill('直播切片')
     await extPage.locator('[data-filter-form] button[type="submit"]').click()
     await waitFor(async () => (await extPage.locator('.chip').count()) === 1, 'filter chip added')
-    assert.match(await extPage.locator('.chip').textContent(), /直播切片/)
-    const savedFilters = await extPage.evaluate(() => chrome.storage.local.get('filters'))
-    assert.deepEqual(savedFilters.filters, ['直播切片'])
-
+    assert.deepEqual((await extPage.evaluate(() => chrome.storage.local.get('filters'))).filters, ['直播切片'])
     await extPage.locator('[data-remove-filter="直播切片"]').click()
     await waitFor(async () => (await extPage.locator('.chip').count()) === 0, 'filter chip removed')
-
     await extPage.locator('[data-clear="history"]').click()
     assert.match(await extPage.locator('[data-clear="history"]').textContent(), /再点一次/)
     await extPage.locator('[data-clear="history"]').click()
@@ -455,7 +330,6 @@ try {
     const out = await extPage.evaluate(() => chrome.storage.local.get(['history', 'watchLater']))
     assert.equal(out.history.length, 0)
     assert.equal(out.watchLater.length, 1)
-
     await extPage.locator('[data-act="open-douyin"]').click()
     const tabs = await extPage.evaluate(() => window.__mockTabs)
     assert.ok(tabs.some((t) => t.url === 'https://www.douyin.com/'))
