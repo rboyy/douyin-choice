@@ -127,6 +127,9 @@ function shelfCard(item) {
   const link = document.createElement('a')
   link.className = 'dyc-video'
   link.href = item.url
+  // Open videos in a new tab so the home shelves stay where they are.
+  link.target = '_blank'
+  link.rel = 'noopener noreferrer'
   const cover = document.createElement('div')
   cover.className = 'dyc-video-cover'
   if (item.cover) {

@@ -189,6 +189,18 @@ try {
     assert.equal(await collection.locator('.dyc-shelf-more').getAttribute('href'), '/user/self?showTab=favorite_collection')
   })
 
+  await step('home video cards open in a new tab and the home has its own background', async () => {
+    const card = contentPage.locator('.dyc-shelf[data-shelf="观看记录"] .dyc-video').first()
+    assert.equal(await card.getAttribute('target'), '_blank')
+    assert.equal(await contentPage.locator('.dyc-home').evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(247, 247, 248)')
+    const popupPromise = contentCtx.waitForEvent('page', { timeout: 6000 })
+    await card.click()
+    const popup = await popupPromise
+    await popup.waitForURL(/\/video\/301$/)
+    assert.equal(contentPage.url(), 'https://www.douyin.com/')
+    await popup.close()
+  })
+
   await step('home silences autoplay media', async () => {
     await contentPage.evaluate(() => {
       const video = document.createElement('video')
