@@ -44,7 +44,9 @@ export function normalizeVideo(item = {}) {
   const url = canonicalUrl(item.url)
   const id = videoIdFromUrl(url)
   if (!id) return null
-  const cover = typeof item.cover === 'string' && /^(https?:\/\/|data:image\/)/.test(item.cover) ? item.cover : ''
+  const rawCover = typeof item.cover === 'string' ? item.cover.trim() : ''
+  const resolvedCover = rawCover.startsWith('//') ? `https:${rawCover}` : rawCover
+  const cover = /^(https?:\/\/|data:image\/)/.test(resolvedCover) ? resolvedCover : ''
   return {
     id,
     url,

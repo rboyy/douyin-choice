@@ -327,6 +327,39 @@ button:hover > .brand-mark i:nth-child(2), .brand:hover .brand-mark i:nth-child(
 .hs-submit .icon { width: 17px; height: 17px; transition: transform 0.2s; }
 .hs-submit:hover .icon { transform: translateX(2px); }
 
+.topics {
+  width: min(680px, 100%);
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.topics-label { color: var(--muted); font-size: 13px; margin-right: 2px; }
+.topic-chip {
+  padding: 7px 14px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--card) 60%, transparent);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.18s, border-color 0.18s, transform 0.18s;
+}
+.topic-chip:hover {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: var(--accent-ink);
+  transform: translateY(-1px);
+}
+.empty-debug {
+  margin-top: 14px;
+  color: var(--faint);
+  font-size: 11.5px;
+  letter-spacing: 0.01em;
+}
+
 .steps {
   list-style: none;
   margin: 26px auto 0;

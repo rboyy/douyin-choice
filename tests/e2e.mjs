@@ -189,6 +189,23 @@ try {
     assert.equal(await contentPage.locator('.dyc .dock-btn').count(), 3)
   })
 
+  await step('home overlay mutes and pauses underlying autoplay media', async () => {
+    await contentPage.evaluate(() => {
+      const video = document.createElement('video')
+      video.id = 'background-video'
+      video.src = 'https://www.douyin.com/media/sample.webm'
+      video.muted = true
+      document.body.append(video)
+      return video.play().catch(() => {})
+    })
+    await waitFor(() => contentPage.locator('#background-video').evaluate((el) => el.paused && el.muted), 'background media silenced')
+    await contentPage.locator('#background-video').evaluate((el) => {
+      el.muted = false
+      return el.play().catch(() => {})
+    })
+    await waitFor(() => contentPage.locator('#background-video').evaluate((el) => el.paused && el.muted), 'restarted media silenced')
+  })
+
   await step('theme button cycles auto → light → dark and persists', async () => {
     await contentPage.locator('.dyc [data-action="theme"]').click()
     assert.equal(await contentPage.locator('.dyc').getAttribute('data-theme'), 'light')

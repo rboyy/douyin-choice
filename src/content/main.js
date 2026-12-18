@@ -1,5 +1,5 @@
 import cssText from './content.css'
-import { extractCards, hasCardAnchors } from './extract.js'
+import { extractCards, extractDebug, hasCardAnchors } from './extract.js'
 import { mountPlayer, writeTransition } from './player.js'
 import {
   canonicalUrl,
@@ -55,6 +55,7 @@ html.dyc-focus { background: #000 !important; overflow: hidden !important; }
 
 const THEME_LABELS = { auto: '跟随系统', light: '浅色', dark: '深色' }
 const THEME_ORDER = ['auto', 'light', 'dark']
+const DISCOVER_TOPICS = ['美食', '旅行', '动物', '科技', '电影', '音乐', '游戏', '体育', '知识', '搞笑']
 
 const state = {
   store: normalizeState({}),
@@ -83,9 +84,10 @@ function isMedia(node) {
   return Boolean(node && (node.tagName === 'VIDEO' || node.tagName === 'AUDIO'))
 }
 
-function pauseUnderlyingMedia() {
+function silenceUnderlyingMedia() {
   for (const node of document.querySelectorAll('video, audio')) {
     try {
+      node.muted = true
       node.pause()
     } catch {
       /* ignore */
@@ -256,7 +258,13 @@ function searchResultsHtml() {
     title: '没有找到可展示的视频',
     text: '抖音搜索页可能还没加载出结果，或者这个关键词没有视频。换个关键词，或到原版页面看看。',
     actions: `<button class="btn primary" type="button" data-action="search-retry">重试</button><button class="btn" type="button" data-action="original">${icon('external')}原版页面</button>`,
-  })
+  }) + searchDebugHtml()
+}
+
+function searchDebugHtml() {
+  const d = state.search?.debug
+  if (!d) return ''
+  return `<p class="empty-debug" aria-hidden="true">页面诊断：视频链接 ${d.anchors} · 带图卡片 ${d.anchorsWithImg} · video ${d.videos}</p>`
 }
 
 function patchSearch() {
@@ -295,16 +303,15 @@ function watchSearch(s, timeoutMs = 8000) {
     if (state.search !== s || !overlayActive) return
     if (!document.documentElement) return
     const found = extractCards(document)
+    s.debug = extractDebug(document)
     const grew = mergeCards(s, found)
     if (grew) {
       recomputeSearch()
       patchSearch()
     }
-    if (hasCardAnchors(document)) {
-      if (grew || !s.quiet) {
-        if (s.quiet) clearTimeout(s.quiet)
-        s.quiet = setTimeout(() => finishSearch(s), 1200)
-      }
+    if (grew || ((found.length || hasCardAnchors(document)) && !s.quiet)) {
+      if (s.quiet) clearTimeout(s.quiet)
+      s.quiet = setTimeout(() => finishSearch(s), 1200)
     }
     if (Date.now() > s.watchUntil) finishSearch(s)
   }
@@ -425,6 +432,10 @@ function heroHtml() {
       <input name="q" type="search" placeholder="搜一个你真正想看的…" autocomplete="off" aria-label="搜索视频">
       <button class="hs-submit" type="submit"><span>搜索</span>${icon('arrow')}</button>
     </form>
+    <div class="topics" aria-label="推荐搜索方向">
+      <span class="topics-label">没想好？挑个方向：</span>
+      ${DISCOVER_TOPICS.map((topic) => `<button class="topic-chip" type="button" data-action="topic" data-topic="${topic}">${topic}</button>`).join('')}
+    </div>
     <ol class="steps">
       <li><b>1</b><div><strong>搜你想看的</strong><span>搜索仍用抖音官方搜索，择映只把结果整理成干净的卡片。</span></div></li>
       <li><b>2</b><div><strong>点开即全屏</strong><span>点击封面展开成沉浸播放；再点画面或按 Esc 关闭。</span></div></li>
@@ -598,7 +609,7 @@ function mountOverlay(route) {
     state.tab = consumePendingTab() || state.tab || 'choice'
   }
   renderOverlay()
-  pauseUnderlyingMedia()
+  silenceUnderlyingMedia()
   if (route.name === 'search') startSearch(route.query)
 }
 
@@ -769,6 +780,8 @@ function onShellClick(event) {
     clearHistory()
   } else if (action === 'search-retry') {
     retrySearch()
+  } else if (action === 'topic') {
+    goSearch(target.dataset.topic)
   } else if (action === 'enable-choice') {
     enableChoice()
   }
@@ -921,6 +934,7 @@ function init() {
       if (!isMedia(event.target)) return
       if (overlayActive) {
         try {
+          event.target.muted = true
           event.target.pause()
         } catch {
           /* ignore */
@@ -942,7 +956,10 @@ function init() {
     routeTo(parseRoute(), true)
   })
 
-  setInterval(() => routeTo(parseRoute()), 350)
+  setInterval(() => {
+    routeTo(parseRoute())
+    if (overlayActive) silenceUnderlyingMedia()
+  }, 350)
 }
 
 init()
