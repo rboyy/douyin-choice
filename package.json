@@ -10,7 +10,9 @@
     "build:pages": "vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",
-    "test:e2e": "node tests/e2e.mjs"
+    "test:e2e": "node tests/e2e.mjs",
+    "chrome:debug": "node scripts/chrome-debug.mjs",
+    "chrome:inspect": "node scripts/chrome-inspect.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0",
