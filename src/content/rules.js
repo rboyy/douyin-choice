@@ -13,7 +13,6 @@ export const HIDE_SELECTORS = [
   '[data-e2e="related-video"]',
   '[data-e2e="search-related"]',
   '[data-e2e="video-comment-recommend"]',
-  '#douyin-right-container',
   '#relatedVideoCard',
   '.recommend-list',
   '.recommend-video-list',

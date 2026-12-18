@@ -59,9 +59,9 @@ const HOMEPAGE = pageShell({
 function searchPage(query) {
   return pageShell({
     title: `${query} - 抖音搜索`,
-    body: `<header id="orig-header"><input id="native-search" placeholder="搜索"><button id="search-submit">搜索</button></header><main id="results"></main>
+    body: `<div id="douyin-right-container"><header id="orig-header"><input id="native-search" placeholder="搜索"><button id="search-submit">搜索</button></header><main id="results"></main>
     <aside id="recommend-side"><h3>相关推荐</h3><a href="/video/998">推荐 998</a></aside>
-    <a id="recommend-entry" href="/">推荐</a><button id="download-entry">下载客户端</button>`,
+    <a id="recommend-entry" href="/">推荐</a><button id="download-entry">下载客户端</button></div>`,
     script: `
       setTimeout(() => {
         document.getElementById('results').innerHTML = [
@@ -149,6 +149,8 @@ try {
     if (pathname === '/__content.js') return route.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(CONTENT_JS, 'utf8') })
     if (pathname === '/media/sample.webm') return route.fulfill({ status: 200, contentType: 'video/webm', body: fs.readFileSync(SAMPLE_VIDEO) })
     if (pathname === '/media/cover.svg') return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: COVER_SVG })
+    if (pathname === '/aweme/v1/web/history/read/') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status_code: 0, has_more: 0, max_cursor: 0, aweme_list: [{ aweme_id: '301', desc: '看过的雪山视频', author: { nickname: '记录作者' }, video: { cover: { url_list: ['https://www.douyin.com/media/cover.svg'] } } }] }) })
+    if (pathname === '/aweme/v1/web/aweme/listcollection/') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status_code: 0, has_more: 0, cursor: 0, aweme_list: [{ aweme_id: '401', desc: '收藏的夜骑视频', author: { nickname: '收藏作者' }, video: { cover: { url_list: ['https://www.douyin.com/media/cover.svg'] } } }, { aweme_id: '402', aweme_type: 68, desc: '收藏的图文', author: { nickname: '图文作者' }, images: [{ url_list: ['https://www.douyin.com/media/cover.svg'] }] }] }) })
     if (pathname === '/' || pathname === '/jingxuan' || pathname === '/index') return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: HOMEPAGE })
     if (pathname.startsWith('/search/')) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: searchPage(decodeURIComponent(pathname.slice('/search/'.length))) })
     const videoMatch = pathname.match(/^\/video\/(\d+)$/)
@@ -169,6 +171,20 @@ try {
     assert.equal(await contentPage.locator('#orig-header').evaluate((el) => getComputedStyle(el).display), 'none')
     assert.equal(await contentPage.locator('.dyc-home input[name="q"]').count(), 1)
     assert.equal(await contentPage.locator('.dyc .card').count(), 0)
+  })
+
+  await step('home shows official watch history and favorites shelves', async () => {
+    await waitFor(async () => (await contentPage.locator('.dyc-shelf .dyc-video').count()) === 3, 'official shelves loaded')
+    const history = contentPage.locator('.dyc-shelf[data-shelf="观看记录"]')
+    const collection = contentPage.locator('.dyc-shelf[data-shelf="收藏"]')
+    assert.equal(await history.locator('.dyc-video').count(), 1)
+    assert.equal(await history.locator('.dyc-video').getAttribute('href'), '/video/301')
+    assert.match(await history.locator('.dyc-video-title').textContent(), /看过的雪山视频/)
+    assert.equal(await history.locator('.dyc-shelf-more').getAttribute('href'), '/user/self?showTab=record')
+    assert.equal(await collection.locator('.dyc-video').count(), 2)
+    assert.equal(await collection.locator('.dyc-video').nth(0).getAttribute('href'), '/video/401')
+    assert.equal(await collection.locator('.dyc-video').nth(1).getAttribute('href'), '/note/402')
+    assert.equal(await collection.locator('.dyc-shelf-more').getAttribute('href'), '/user/self?showTab=favorite_collection')
   })
 
   await step('home silences autoplay media', async () => {
@@ -193,6 +209,7 @@ try {
   })
 
   await step('recommendation modules and entries are hidden, native cards stay', async () => {
+    assert.equal(await contentPage.locator('#douyin-right-container').isVisible(), true)
     assert.equal(await contentPage.locator('#recommend-side').evaluate((el) => getComputedStyle(el).display), 'none')
     assert.equal(await contentPage.locator('#recommend-entry').evaluate((el) => getComputedStyle(el).display), 'none')
     assert.equal(await contentPage.locator('#download-entry').evaluate((el) => getComputedStyle(el).display), 'none')

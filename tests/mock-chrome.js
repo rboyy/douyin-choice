@@ -70,6 +70,14 @@ export const MOCK_CHROME = `
     sendMessage(message, callback) {
       window.__mockMessages = window.__mockMessages || [];
       window.__mockMessages.push(message);
+      if (message && message.type === 'official-fetch') {
+        return fetch(message.url, { ...(message.init || {}), credentials: 'include' })
+          .then(async (response) => {
+            if (!response.ok) return { ok: false, status: response.status };
+            return { ok: true, status: response.status, data: await response.json() };
+          })
+          .catch(() => ({ ok: false, status: 0 }));
+      }
       if (callback) callback();
       return Promise.resolve();
     },

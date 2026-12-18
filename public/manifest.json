@@ -5,7 +5,7 @@
   "version": "0.1.0",
   "description": "少一点算法，多一点选择。在原版抖音页面上隐藏无尽推荐和无关模块，保留搜索与播放。",
   "default_locale": "zh_CN",
-  "permissions": ["storage"],
+  "permissions": ["storage", "scripting"],
   "host_permissions": ["https://www.douyin.com/*"],
   "background": { "service_worker": "src/background/service-worker.js" },
   "action": {

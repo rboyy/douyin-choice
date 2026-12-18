@@ -50,7 +50,6 @@ async function main() {
     '--no-default-browser-check',
     '--disable-session-crashed-bubble',
     '--disable-features=Translate,AutofillServerCommunication',
-    '--auto-open-devtools-for-tabs',
     `--load-extension=${dist}`,
     '--new-window',
     url,

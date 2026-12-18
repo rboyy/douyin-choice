@@ -16,15 +16,14 @@ html[data-dyc="home"] body {
 
 .dyc-home {
   min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 48px 24px;
+  padding: 56px 24px;
   color: #17181c;
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
 }
 
 .dyc-home-inner {
-  width: min(680px, 100%);
+  width: min(980px, 100%);
+  margin: 0 auto;
   text-align: center;
 }
 
@@ -106,6 +105,100 @@ html[data-dyc="home"] body {
   color: #17181c;
 }
 
+.dyc-shelves {
+  margin-top: 38px;
+  display: grid;
+  gap: 30px;
+  text-align: left;
+}
+
+.dyc-shelf-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.dyc-shelf-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.dyc-shelf-more {
+  color: #777b84;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.dyc-shelf-more:hover {
+  color: #17181c;
+}
+
+.dyc-shelf-body {
+  min-height: 48px;
+  color: #777b84;
+  font-size: 13px;
+}
+
+.dyc-shelf-action {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #17181c;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.dyc-shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px;
+}
+
+.dyc-video {
+  display: block;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.dyc-video-cover {
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgba(120, 126, 138, 0.14);
+}
+
+.dyc-video-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dyc-video-title {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.dyc-video-author {
+  margin-top: 3px;
+  overflow: hidden;
+  color: #777b84;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .dyc-placeholder {
   min-height: 160px;
   display: grid;
@@ -161,7 +254,10 @@ html[data-dyc="home"] #douyin-choice-pill {
 @media (prefers-color-scheme: dark) {
   html[data-dyc="home"] body { background: #15161a; }
   .dyc-home { color: #f1f2f4; }
-  .dyc-home p, .dyc-home-kicker, .dyc-home-links a, .dyc-home-links button { color: #a2a6af; }
+  .dyc-home p, .dyc-home-kicker, .dyc-home-links a, .dyc-home-links button, .dyc-shelf-body, .dyc-shelf-more, .dyc-video-author { color: #a2a6af; }
+  .dyc-shelf-more:hover { color: white; }
+  .dyc-shelf-action { color: #f1f2f4; }
+  .dyc-video-cover { background: rgba(200, 205, 215, 0.12); }
   .dyc-search { background: rgba(35, 37, 44, 0.92); border-color: rgba(255, 255, 255, 0.14); }
   .dyc-search button { background: #f1f2f4; color: #17181c; }
   .dyc-home-links a:hover, .dyc-home-links button:hover { color: white; }

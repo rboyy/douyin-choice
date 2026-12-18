@@ -18,6 +18,7 @@ import {
   textOf,
 } from './rules.js'
 import { canonicalUrl, loadState, normalizeVideo, onStoreChange, saveState, upsertVideo } from '../shared/storage.js'
+import { fetchOfficialCollection, fetchOfficialHistory } from './official.js'
 
 let settings = { enabled: true, historyEnabled: true }
 let filters = []
@@ -31,6 +32,7 @@ let pill = null
 let historyTimer = 0
 let historyKey = ''
 let endedGuard = null
+let officialRun = 0
 
 const bypass = () => new URLSearchParams(location.search).get('dyc') === 'off'
 const currentRoute = () => routeFrom(location.pathname, location.search)
@@ -92,6 +94,7 @@ function ensureHome() {
     <p>推荐流已收起。保留抖音原版搜索和播放器，只把无尽推荐和打扰你的模块拿掉。</p>
     <form class="dyc-search" role="search"><input name="q" type="search" placeholder="搜索视频、作者或话题" autocomplete="off" aria-label="搜索抖音"><button type="submit">搜索</button></form>
     <div class="dyc-home-links"><button type="button" data-dyc-original>查看原版页面</button><button type="button" data-dyc-settings>择映设置</button></div>
+    <div class="dyc-shelves" data-dyc-shelves></div>
   </div>`
   home.querySelector('form').addEventListener('submit', (event) => {
     event.preventDefault()
@@ -107,11 +110,113 @@ function ensureHome() {
     globalThis.chrome?.runtime?.sendMessage?.({ type: 'open-settings' })
   })
   document.body.append(home)
+  void loadOfficial()
 }
 
 function removeHome() {
   home?.remove()
   home = null
+}
+
+const OFFICIAL_SHELVES = [
+  { title: '观看记录', more: '/user/self?showTab=record', empty: '还没有观看记录。', login: '登录抖音后显示官方观看记录。', load: fetchOfficialHistory },
+  { title: '收藏', more: '/user/self?showTab=favorite_collection', empty: '还没有收藏。', login: '登录抖音后显示官方收藏。', load: fetchOfficialCollection },
+]
+
+function shelfCard(item) {
+  const link = document.createElement('a')
+  link.className = 'dyc-video'
+  link.href = item.url
+  const cover = document.createElement('div')
+  cover.className = 'dyc-video-cover'
+  if (item.cover) {
+    const image = document.createElement('img')
+    image.src = item.cover
+    image.alt = ''
+    image.loading = 'lazy'
+    cover.append(image)
+  }
+  const title = document.createElement('div')
+  title.className = 'dyc-video-title'
+  title.textContent = item.title
+  link.append(cover, title)
+  if (item.author) {
+    const author = document.createElement('div')
+    author.className = 'dyc-video-author'
+    author.textContent = `@${item.author}`
+    link.append(author)
+  }
+  return link
+}
+
+function shelfNode(spec) {
+  const section = document.createElement('section')
+  section.className = 'dyc-shelf'
+  section.dataset.shelf = spec.title
+  const head = document.createElement('div')
+  head.className = 'dyc-shelf-head'
+  const heading = document.createElement('h2')
+  heading.textContent = spec.title
+  const more = document.createElement('a')
+  more.className = 'dyc-shelf-more'
+  more.href = spec.more
+  more.textContent = '查看全部'
+  head.append(heading, more)
+  const body = document.createElement('div')
+  body.className = 'dyc-shelf-body'
+  section.append(head, body)
+  return { section, body }
+}
+
+function shelfMessage(body, text, action) {
+  body.replaceChildren()
+  const note = document.createElement('span')
+  note.textContent = text
+  body.append(note)
+  if (action) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'dyc-shelf-action'
+    button.textContent = action.label
+    button.addEventListener('click', action.run)
+    body.append(' ', button)
+  }
+}
+
+async function loadOfficial() {
+  const run = ++officialRun
+  const root = home?.querySelector('[data-dyc-shelves]')
+  if (!root) return
+  root.replaceChildren()
+  const shelves = OFFICIAL_SHELVES.map((spec) => {
+    const node = shelfNode(spec)
+    root.append(node.section)
+    shelfMessage(node.body, '正在读取抖音官方数据…')
+    return node
+  })
+  const results = await Promise.allSettled(OFFICIAL_SHELVES.map((spec) => spec.load()))
+  if (run !== officialRun || !home?.isConnected || !home.contains(root)) return
+  results.forEach((result, index) => {
+    const spec = OFFICIAL_SHELVES[index]
+    const { body } = shelves[index]
+    if (result.status === 'rejected') {
+      shelfMessage(body, '读取失败。', { label: '重试', run: () => void loadOfficial() })
+      return
+    }
+    const data = result.value
+    if (data.loginRequired) {
+      shelfMessage(body, spec.login, { label: '去登录', run: () => { location.href = '/user/self' } })
+      return
+    }
+    if (!data.items.length) {
+      shelfMessage(body, spec.empty)
+      return
+    }
+    const grid = document.createElement('div')
+    grid.className = 'dyc-shelf-grid'
+    data.items.forEach((item) => grid.append(shelfCard(item)))
+    body.replaceChildren(grid)
+  })
 }
 
 function restoreAll() {
