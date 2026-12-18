@@ -83,7 +83,7 @@ function cardScope(anchor) {
 }
 
 function cleanLine(line = '') {
-  return line.replace(/\s+/g, ' ').trim()
+  return String(line ?? '').replace(/\s+/g, ' ').trim()
 }
 
 function textLines(scope) {

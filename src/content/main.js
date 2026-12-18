@@ -303,8 +303,17 @@ function watchSearch(s, timeoutMs = 8000) {
   const evaluate = () => {
     if (state.search !== s || !overlayActive) return
     if (!document.documentElement) return
-    const found = extractCards(document)
-    s.debug = extractDebug(document)
+    let found = []
+    try {
+      found = extractCards(document)
+    } catch (error) {
+      s.error = String(error?.stack || error)
+    }
+    try {
+      s.debug = extractDebug(document)
+    } catch {
+      /* ignore */
+    }
     const grew = mergeCards(s, found)
     if (grew) {
       recomputeSearch()
@@ -316,8 +325,13 @@ function watchSearch(s, timeoutMs = 8000) {
     }
     if (Date.now() > s.watchUntil) {
       if (!s.raw.length) {
-        const payload = collectDiagnostics(document)
-        s.debug = { anchors: payload.counts.anchors, anchorsWithImg: payload.counts.anchorsWithImg, videos: payload.counts.videos }
+        let payload = { ts: Date.now(), url: location.href, error: s.error || '' }
+        try {
+          payload = { ...collectDiagnostics(document), error: s.error || '' }
+        } catch (error) {
+          payload.error = `${payload.error}\n${error?.stack || error}`
+        }
+        s.debug = { anchors: payload.counts?.anchors || 0, anchorsWithImg: payload.counts?.anchorsWithImg || 0, videos: payload.counts?.videos || 0 }
         void saveDiagnostics(payload)
       }
       finishSearch(s)
