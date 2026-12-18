@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "择映 · Douyin Choice",
+  "short_name": "择映",
+  "version": "0.1.0",
+  "description": "少一点算法，多一点选择。隐藏无尽推荐，主动选片，沉浸观看。",
+  "default_locale": "zh_CN",
+  "permissions": ["storage"],
+  "host_permissions": ["https://www.douyin.com/*"],
+  "background": { "service_worker": "src/background/service-worker.js" },
+  "action": {
+    "default_title": "择映 · 把选择留给自己",
+    "default_popup": "src/popup/index.html",
+    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "128": "icons/icon-128.png" }
+  },
+  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.douyin.com/*"],
+      "js": ["assets/content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "options_page": "src/choice/index.html#settings"
+}
