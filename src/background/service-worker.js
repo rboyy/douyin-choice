@@ -27,4 +27,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     chrome.tabs.create({ url: chrome.runtime.getURL('src/choice/index.html#settings') }).then(() => sendResponse({ ok: true }))
     return true
   }
+  if (message.type === 'open-diagnostics') {
+    chrome.tabs.create({ url: chrome.runtime.getURL('src/choice/index.html#diagnostics') }).then(() => sendResponse({ ok: true }))
+    return true
+  }
 })

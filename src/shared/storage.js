@@ -150,3 +150,15 @@ export function onStoreChange(callback) {
   chrome.storage.onChanged.addListener(listener)
   return () => chrome.storage.onChanged.removeListener(listener)
 }
+
+export async function saveDiagnostics(entry = {}) {
+  if (!hasStorage()) return
+  try {
+    const raw = await chrome.storage.local.get('dycDiagnostics')
+    const list = Array.isArray(raw.dycDiagnostics) ? raw.dycDiagnostics : []
+    list.push(entry)
+    await chrome.storage.local.set({ dycDiagnostics: list.slice(-20) })
+  } catch {
+    /* ignore */
+  }
+}

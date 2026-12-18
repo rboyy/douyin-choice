@@ -10,6 +10,7 @@ import { brand, escapeHtml, icon, toast } from '../shared/ui.js'
 const REPO = 'https://github.com/rboyy/douyin-choice'
 const app = document.getElementById('app')
 let store = null
+let diagnostics = []
 let confirmKey = ''
 let confirmTimer = null
 
@@ -37,8 +38,13 @@ function render() {
   if (!store) return
   applyTheme()
   const { settings, watchLater, history, filters } = store
-  document.body.dataset.hash = location.hash.replace('#', '')
+  const hash = location.hash.replace('#', '')
+  document.body.dataset.hash = hash
   const focusedFilter = document.activeElement?.id === 'filter-input' ? document.getElementById('filter-input')?.value || '' : ''
+  if (hash === 'diagnostics') {
+    renderDiagnostics()
+    return
+  }
   app.innerHTML = `<div class="page">
     <header class="top">
       <span class="brand">${brand()}</span>
@@ -162,6 +168,94 @@ function updateStore(partial) {
   render()
 }
 
+function diagnosticsText() {
+  return JSON.stringify(diagnostics, null, 2)
+}
+
+function renderDiagnostics() {
+  applyTheme()
+  document.body.dataset.hash = 'diagnostics'
+  app.innerHTML = `<div class="page">
+    <header class="top">
+      <a class="brand" href="./index.html">${brand()}</a>
+      <span class="top-version">v0.1.0</span>
+    </header>
+    <section class="section" id="diagnostics">
+      <div class="section-title"><h2>页面诊断</h2><span>只在搜索提取失败时记录，保存在本机</span></div>
+      <div class="card">
+        <p class="hint">下面是抖音搜索页暴露给扩展的 DOM 摘要（链接、class、图片、文字片段），不含 Cookie 或登录凭据。用于定位为什么择映没有显示视频。</p>
+        <div class="diag-actions">
+          <button class="btn primary" type="button" data-diag="copy">复制诊断</button>
+          <button class="btn" type="button" data-diag="download">下载 JSON</button>
+          <button class="btn small danger" type="button" data-diag="clear">清空</button>
+          <a class="btn small" href="./index.html#settings">返回设置</a>
+        </div>
+        <pre class="diag-pre">${escapeHtml(diagnosticsText())}</pre>
+      </div>
+    </section>
+  </div>`
+}
+
+async function loadDiagnostics() {
+  if (!globalThis.chrome?.storage?.local) {
+    diagnostics = []
+    return
+  }
+  try {
+    const raw = await chrome.storage.local.get('dycDiagnostics')
+    diagnostics = Array.isArray(raw.dycDiagnostics) ? raw.dycDiagnostics : []
+  } catch {
+    diagnostics = []
+  }
+}
+
+function copyDiagnostics() {
+  const text = diagnosticsText()
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(
+      () => toast('已复制诊断，可直接粘贴给助手', app),
+      () => fallbackCopy(text),
+    )
+    return
+  }
+  fallbackCopy(text)
+}
+
+function fallbackCopy(text) {
+  const pre = app.querySelector('.diag-pre')
+  if (!pre) return
+  const range = document.createRange()
+  range.selectNodeContents(pre)
+  const sel = window.getSelection()
+  sel.removeAllRanges()
+  sel.addRange(range)
+  toast('已选中诊断内容，按 Cmd+C 复制', app)
+}
+
+function downloadDiagnostics() {
+  const blob = new Blob([diagnosticsText()], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `douyin-choice-diagnostics-${new Date().toISOString().slice(0, 10)}.json`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function clearDiagnostics() {
+  diagnostics = []
+  if (globalThis.chrome?.storage?.local) void chrome.storage.local.remove('dycDiagnostics')
+  renderDiagnostics()
+}
+
+app.addEventListener('click', (event) => {
+  const diag = event.target.closest('[data-diag]')?.dataset.diag
+  if (!diag) return
+  if (diag === 'copy') copyDiagnostics()
+  else if (diag === 'download') downloadDiagnostics()
+  else if (diag === 'clear') clearDiagnostics()
+})
+
 function setSettings(patch) {
   const settings = normalizeSettings({ ...store.settings, ...patch })
   updateStore({ settings })
@@ -254,7 +348,8 @@ onStoreChange(() => {
   })
 })
 
-loadState().then((next) => {
+loadState().then(async (next) => {
   store = next
+  if (location.hash.replace('#', '') === 'diagnostics') await loadDiagnostics()
   render()
 })

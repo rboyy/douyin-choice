@@ -198,3 +198,66 @@ export function extractDebug(root = document) {
 export function hasCardAnchors(root = document) {
   return Boolean(root.querySelector(`${LINK_SELECTOR} img`))
 }
+
+// DOM diagnostics for real pages: counts, attributes and text only, no secrets.
+export function collectDiagnostics(root = document) {
+  const limit = (items, n = 20) => [...items].slice(0, n)
+  const attrs = (el) =>
+    Object.fromEntries(
+      [...el.attributes]
+        .map((a) => [a.name, a.value.length > 240 ? `${a.value.slice(0, 240)}…` : a.value])
+        .filter(([name]) => !/cookie|token|session|secret|auth/i.test(name)),
+    )
+  const describe = (el) => ({
+    tag: el.tagName,
+    id: el.id || '',
+    class: (el.className && typeof el.className === 'string' ? el.className : '').slice(0, 200),
+    attrs: attrs(el),
+    text: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200),
+  })
+  const anchors = limit(root.querySelectorAll(LINK_SELECTOR), 18).map((a) => {
+    let scope = a
+    for (let i = 0; i < 3 && scope.parentElement; i += 1) scope = scope.parentElement
+    return {
+      href: a.href,
+      text: (a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 160),
+      images: a.querySelectorAll('img').length,
+      html: scope.outerHTML.slice(0, 1800),
+    }
+  })
+  return {
+    ts: Date.now(),
+    url: location.href,
+    title: document.title,
+    counts: {
+      anchors: root.querySelectorAll(LINK_SELECTOR).length,
+      anchorsWithImg: root.querySelectorAll(`${LINK_SELECTOR} img`).length,
+      anyVideoHref: root.querySelectorAll('a[href*="/video/"]').length,
+      anyNoteHref: root.querySelectorAll('a[href*="/note/"]').length,
+      modalHref: root.querySelectorAll('a[href*="modal_id="]').length,
+      images: root.images.length,
+      videos: root.querySelectorAll('video').length,
+      dataNodes: root.querySelectorAll('[data-e2e]').length,
+    },
+    bodyText: (document.body?.innerText || document.body?.textContent || '').slice(0, 3000),
+    anchors,
+    dataE2e: limit(root.querySelectorAll('[data-e2e]'), 24).map(describe),
+    images: limit(root.images, 12).map((img) => ({
+      src: imgSource(img),
+      alt: img.alt,
+      w: img.naturalWidth,
+      h: img.naturalHeight,
+      parent: img.parentElement?.outerHTML?.slice(0, 500) || '',
+    })),
+    containers: limit(
+      root.querySelectorAll('[class*="list" i], [class*="feed" i], [class*="search" i], [class*="card" i]'),
+      14,
+    ).map((el) => ({
+      tag: el.tagName,
+      class: (el.className && typeof el.className === 'string' ? el.className : '').slice(0, 200),
+      id: el.id,
+      html: el.outerHTML.slice(0, 1600),
+    })),
+    raw: extractCards(root).slice(0, 12),
+  }
+}

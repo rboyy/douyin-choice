@@ -1,5 +1,5 @@
 import cssText from './content.css'
-import { extractCards, extractDebug, hasCardAnchors } from './extract.js'
+import { collectDiagnostics, extractCards, extractDebug, hasCardAnchors } from './extract.js'
 import { mountPlayer, writeTransition } from './player.js'
 import {
   canonicalUrl,
@@ -8,6 +8,7 @@ import {
   normalizeState,
   normalizeVideo,
   onStoreChange,
+  saveDiagnostics,
   removeVideo,
   saveState,
   upsertVideo,
@@ -257,7 +258,7 @@ function searchResultsHtml() {
     iconName: 'search',
     title: '没有找到可展示的视频',
     text: '抖音搜索页可能还没加载出结果，或者这个关键词没有视频。换个关键词，或到原版页面看看。',
-    actions: `<button class="btn primary" type="button" data-action="search-retry">重试</button><button class="btn" type="button" data-action="original">${icon('external')}原版页面</button>`,
+    actions: `<button class="btn primary" type="button" data-action="search-retry">重试</button><button class="btn" type="button" data-action="original">${icon('external')}原版页面</button><button class="btn" type="button" data-action="open-diagnostics">诊断</button>`,
   }) + searchDebugHtml()
 }
 
@@ -313,7 +314,14 @@ function watchSearch(s, timeoutMs = 8000) {
       if (s.quiet) clearTimeout(s.quiet)
       s.quiet = setTimeout(() => finishSearch(s), 1200)
     }
-    if (Date.now() > s.watchUntil) finishSearch(s)
+    if (Date.now() > s.watchUntil) {
+      if (!s.raw.length) {
+        const payload = collectDiagnostics(document)
+        s.debug = { anchors: payload.counts.anchors, anchorsWithImg: payload.counts.anchorsWithImg, videos: payload.counts.videos }
+        void saveDiagnostics(payload)
+      }
+      finishSearch(s)
+    }
   }
   s.evaluate = evaluate
   evaluate()
@@ -665,8 +673,24 @@ function enableChoice() {
   location.href = url.href
 }
 
-function openSettings() {
+function openDiagnostics() {
   try {
+    const runtime = globalThis.chrome?.runtime
+    if (runtime?.sendMessage) {
+      runtime.sendMessage({ type: 'open-diagnostics' }, () => void runtime.lastError)
+      return
+    }
+    if (runtime?.getURL) {
+      window.open(runtime.getURL('src/choice/index.html#diagnostics'), '_blank')
+      return
+    }
+  } catch {
+    /* ignore */
+  }
+  showToast('请点击浏览器工具栏的择映图标进入设置，再打开诊断')
+}
+
+function openSettings() {  try {
     const runtime = globalThis.chrome?.runtime
     if (runtime?.sendMessage) {
       runtime.sendMessage({ type: 'open-settings' }, () => void runtime.lastError)
@@ -782,6 +806,8 @@ function onShellClick(event) {
     retrySearch()
   } else if (action === 'topic') {
     goSearch(target.dataset.topic)
+  } else if (action === 'open-diagnostics') {
+    openDiagnostics()
   } else if (action === 'enable-choice') {
     enableChoice()
   }
