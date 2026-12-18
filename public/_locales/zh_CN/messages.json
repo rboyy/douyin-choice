@@ -1,6 +1,14 @@
 {
-  "preference": "少一点算法，多一点选择。",
-  "welcome": "欢迎",
-  "settings": "设置",
-  "backToChoice": "打开择映"
+  "preference": {
+    "message": "少一点算法，多一点选择。"
+  },
+  "welcome": {
+    "message": "欢迎"
+  },
+  "settings": {
+    "message": "设置"
+  },
+  "backToChoice": {
+    "message": "打开择映"
+  }
 }
