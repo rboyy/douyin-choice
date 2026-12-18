@@ -201,6 +201,28 @@ try {
     await popup.close()
   })
 
+  await step('home theme toggle follows system by default and overrides on click', async () => {
+    const button = contentPage.locator('[data-dyc-theme-toggle]')
+    assert.equal(await button.count(), 1)
+    await contentPage.emulateMedia({ colorScheme: 'light' })
+    assert.equal(await contentPage.locator('html').getAttribute('data-dyc-theme'), 'auto')
+    assert.equal(await contentPage.locator('.dyc-home').evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(247, 247, 248)')
+    await contentPage.emulateMedia({ colorScheme: 'dark' })
+    assert.equal(await contentPage.locator('.dyc-home').evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(21, 22, 26)')
+    await button.click()
+    await waitFor(() => contentPage.locator('html').getAttribute('data-dyc-theme').then((v) => v === 'light'), 'theme forced light')
+    assert.equal(await contentPage.locator('.dyc-home').evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(247, 247, 248)')
+    await button.click()
+    await waitFor(() => contentPage.locator('html').getAttribute('data-dyc-theme').then((v) => v === 'dark'), 'theme forced dark')
+    assert.equal(await contentPage.locator('.dyc-home').evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(21, 22, 26)')
+    await contentPage.emulateMedia({ colorScheme: 'light' })
+    assert.equal(await contentPage.locator('.dyc-home').evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(21, 22, 26)')
+    await contentPage.evaluate(() => chrome.storage.local.set({ settings: { enabled: true, historyEnabled: true, theme: 'auto', motion: true } }))
+    await contentPage.emulateMedia({ colorScheme: 'dark' })
+    await contentPage.emulateMedia({ colorScheme: 'light' })
+    await waitFor(() => contentPage.locator('html').getAttribute('data-dyc-theme').then((v) => v === 'auto'), 'theme back to auto')
+  })
+
   await step('home silences autoplay media', async () => {
     await contentPage.evaluate(() => {
       const video = document.createElement('video')

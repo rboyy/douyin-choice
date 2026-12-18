@@ -20,7 +20,7 @@ import {
 import { canonicalUrl, loadState, normalizeVideo, onStoreChange, saveState, upsertVideo } from '../shared/storage.js'
 import { fetchOfficialCollection, fetchOfficialHistory } from './official.js'
 
-let settings = { enabled: true, historyEnabled: true }
+let settings = { enabled: true, historyEnabled: true, theme: 'auto' }
 let filters = []
 let route = 'home'
 let observer = null
@@ -37,6 +37,21 @@ let officialRun = 0
 const bypass = () => new URLSearchParams(location.search).get('dyc') === 'off'
 const currentRoute = () => routeFrom(location.pathname, location.search)
 
+const SUN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6l1.4 1.4m10 10 1.4 1.4m0-12.8-1.4 1.4m-10 10-1.4 1.4"/></svg>'
+const MOON_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 13.1A8.4 8.4 0 1 1 10.9 3.6a6.7 6.7 0 0 0 9.5 9.5Z"/></svg>'
+
+function syncTheme() {
+  const theme = ['light', 'dark'].includes(settings.theme) ? settings.theme : 'auto'
+  document.documentElement.dataset.dycTheme = theme
+  if (!home) return
+  const button = home.querySelector('[data-dyc-theme-toggle]')
+  if (!button) return
+  const dark = theme === 'dark' || (theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
+  button.innerHTML = dark ? SUN_ICON : MOON_ICON
+  button.title = dark ? '切换到浅色模式' : '切换到深色模式'
+  button.setAttribute('aria-label', button.title)
+}
+
 function ensureStyle() {
   let style = document.getElementById(CONTENT_ID)
   if (!style) {
@@ -52,6 +67,7 @@ function syncMode() {
   route = currentRoute()
   const mode = !settings.enabled || bypass() ? 'off' : hiddenByRoute(route)
   document.documentElement.dataset.dyc = mode
+  syncTheme()
   ensureStyle().disabled = mode === 'off'
   if (mode === 'off') {
     restoreAll()
@@ -90,6 +106,7 @@ function ensureHome() {
   home.className = 'dyc-home'
   home.innerHTML = `<div class="dyc-home-inner">
     <div class="dyc-home-kicker">择映 · DOUYIN CHOICE</div>
+    <button class="dyc-theme-toggle" type="button" data-dyc-theme-toggle aria-label="切换深浅色"></button>
     <h1>想看什么，自己决定。</h1>
     <p>推荐流已收起。保留抖音原版搜索和播放器，只把无尽推荐和打扰你的模块拿掉。</p>
     <form class="dyc-search" role="search"><input name="q" type="search" placeholder="搜索视频、作者或话题" autocomplete="off" aria-label="搜索抖音"><button type="submit">搜索</button></form>
@@ -109,6 +126,15 @@ function ensureHome() {
   home.querySelector('[data-dyc-settings]').addEventListener('click', () => {
     globalThis.chrome?.runtime?.sendMessage?.({ type: 'open-settings' })
   })
+  home.querySelector('[data-dyc-theme-toggle]').addEventListener('click', () => {
+    const dark = document.documentElement.dataset.dycTheme === 'dark'
+      || (document.documentElement.dataset.dycTheme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+    settings = { ...settings, theme: dark ? 'light' : 'dark' }
+    syncTheme()
+    void saveState({ settings })
+  })
+  syncTheme()
+  document.body.append(home)
   document.body.append(home)
   void loadOfficial()
 }
@@ -349,6 +375,7 @@ function syncModeOnly() {
   route = currentRoute()
   const mode = !settings.enabled || bypass() ? 'off' : hiddenByRoute(route)
   document.documentElement.dataset.dyc = mode
+  syncTheme()
   ensureStyle().disabled = mode === 'off'
   if (mode === 'off') {
     restoreAll()
@@ -378,6 +405,9 @@ function init() {
   recordHistory()
   observer = new MutationObserver(schedule)
   observer.observe(document.documentElement, { childList: true, subtree: true })
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if (settings.theme === 'auto') syncTheme()
+  })
   document.addEventListener('play', (event) => {
     if (settings.enabled && route === 'home' && !bypass()) {
       event.target.muted = true

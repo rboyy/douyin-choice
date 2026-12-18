@@ -14,6 +14,11 @@ html[data-dyc="home"] body {
   background: #f7f7f8;
 }
 
+html[data-dyc="home"][data-dyc-theme="dark"],
+html[data-dyc="home"][data-dyc-theme="dark"] body {
+  background: #15161a !important;
+}
+
 /* body only covers its own box; paint the root canvas too so the lower part
    of a tall home page does not keep Douyin's dark background. */
 html[data-dyc="home"] {
@@ -24,6 +29,35 @@ html[data-dyc="home"] {
    the home content scrolls past it. Give the home its own opaque background. */
 .dyc-home {
   background: #f7f7f8;
+}
+
+.dyc-theme-toggle {
+  position: fixed;
+  top: 22px;
+  right: 24px;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(20, 24, 32, 0.1);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+  color: #30343b;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.dyc-theme-toggle:hover {
+  background: #fff;
+}
+
+.dyc-theme-toggle svg {
+  width: 19px;
+  height: 19px;
+}
+
+.dyc-home {
   min-height: 100vh;
   padding: 56px 24px;
   color: #17181c;
@@ -260,6 +294,9 @@ html[data-dyc="home"] #douyin-choice-pill {
   display: none !important;
 }
 
+/* Explicit light overrides the system-dark defaults above; explicit dark must
+   also work when the system is light. Order matters: auto follows the media
+   query, explicit values come last. */
 @media (prefers-color-scheme: dark) {
   html[data-dyc="home"], html[data-dyc="home"] body, .dyc-home { background: #15161a !important; }
   .dyc-home { color: #f1f2f4; }
@@ -273,4 +310,28 @@ html[data-dyc="home"] #douyin-choice-pill {
   .dyc-placeholder { border-color: rgba(200, 205, 215, 0.28); color: #a2a6af; }
   .dyc-placeholder-inner h2 { color: #e0e2e6; }
   #douyin-choice-pill { background: rgba(35, 37, 44, 0.94); color: #f1f2f4; border-color: rgba(255, 255, 255, 0.14); }
+  .dyc-theme-toggle { background: rgba(35, 37, 44, 0.85); color: #f1f2f4; border-color: rgba(255, 255, 255, 0.14); }
+  .dyc-theme-toggle:hover { background: #23252c; }
 }
+html[data-dyc-theme="light"] .dyc-home { background: #f7f7f8 !important; color: #17181c; }
+html[data-dyc-theme="light"] .dyc-home p, html[data-dyc-theme="light"] .dyc-home-kicker, html[data-dyc-theme="light"] .dyc-home-links a, html[data-dyc-theme="light"] .dyc-home-links button, html[data-dyc-theme="light"] .dyc-shelf-body, html[data-dyc-theme="light"] .dyc-shelf-more, html[data-dyc-theme="light"] .dyc-video-author { color: #71757e; }
+html[data-dyc-theme="light"] .dyc-shelf-more:hover { color: #17181c; }
+html[data-dyc-theme="light"] .dyc-shelf-action { color: #17181c; }
+html[data-dyc-theme="light"] .dyc-video-cover { background: rgba(120, 126, 138, 0.14); }
+html[data-dyc-theme="light"] .dyc-search { background: rgba(255, 255, 255, 0.86); border-color: rgba(20, 24, 32, 0.12); }
+html[data-dyc-theme="light"] .dyc-search button { background: #17181c; color: white; }
+html[data-dyc-theme="light"] .dyc-home-links a:hover, html[data-dyc-theme="light"] .dyc-home-links button:hover { color: #17181c; }
+html[data-dyc-theme="light"] .dyc-theme-toggle { background: rgba(255, 255, 255, 0.7); color: #30343b; border-color: rgba(20, 24, 32, 0.1); }
+html[data-dyc-theme="light"] .dyc-theme-toggle:hover { background: #fff; }
+html[data-dyc-theme="dark"] .dyc-home { background: #15161a !important; color: #f1f2f4; }
+html[data-dyc-theme="dark"] .dyc-home p, html[data-dyc-theme="dark"] .dyc-home-kicker, html[data-dyc-theme="dark"] .dyc-home-links a, html[data-dyc-theme="dark"] .dyc-home-links button, html[data-dyc-theme="dark"] .dyc-shelf-body, html[data-dyc-theme="dark"] .dyc-shelf-more, html[data-dyc-theme="dark"] .dyc-video-author { color: #a2a6af; }
+html[data-dyc-theme="dark"] .dyc-shelf-more:hover { color: white; }
+html[data-dyc-theme="dark"] .dyc-shelf-action { color: #f1f2f4; }
+html[data-dyc-theme="dark"] .dyc-video-cover { background: rgba(200, 205, 215, 0.12); }
+html[data-dyc-theme="dark"] .dyc-search { background: rgba(35, 37, 44, 0.92); border-color: rgba(255, 255, 255, 0.14); }
+html[data-dyc-theme="dark"] .dyc-search button { background: #f1f2f4; color: #17181c; }
+html[data-dyc-theme="dark"] .dyc-home-links a:hover, html[data-dyc-theme="dark"] .dyc-home-links button:hover { color: white; }
+html[data-dyc-theme="dark"] .dyc-placeholder { border-color: rgba(200, 205, 215, 0.28); color: #a2a6af; }
+html[data-dyc-theme="dark"] .dyc-placeholder-inner h2 { color: #e0e2e6; }
+html[data-dyc-theme="dark"] .dyc-theme-toggle { background: rgba(35, 37, 44, 0.85); color: #f1f2f4; border-color: rgba(255, 255, 255, 0.14); }
+html[data-dyc-theme="dark"] .dyc-theme-toggle:hover { background: #23252c; }
